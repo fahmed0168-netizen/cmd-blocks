@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CMD Blocks</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0c0c0c;color:#ccc;font-family:Consolas,"Lucida Console",monospace;font-size:14px}
+body{display:flex;flex-direction:column}
+header{background:#1a1a1a;border-bottom:2px solid #333;padding:8px 12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{margin:0;font-size:16px;color:#fff;font-weight:normal}
+header h1 b{color:#4ec9b0}
+header .sub{color:#888;font-size:12px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:340px 1fr 400px;gap:0}
+section{min-height:0;display:flex;flex-direction:column;border-right:1px solid #2a2a2a}
+section:last-child{border-right:0}
+h2{margin:0;padding:6px 10px;font-size:12px;font-weight:normal;background:#202020;color:#aaa;text-transform:uppercase;letter-spacing:1px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.scroll{flex:1;overflow:auto;padding:8px}
+input[type=search],input.txt{background:#000;color:#ddd;border:1px solid #444;padding:6px 8px;font:inherit;width:100%}
+input[type=search]{margin:8px;width:calc(100% - 16px)}
+button{background:#2b2b2b;color:#ddd;border:1px solid #555;font:inherit;padding:4px 10px;cursor:pointer}
+button:hover{background:#3a3a3a;border-color:#888}
+button.primary{background:#0e639c;border-color:#1a85d6;color:#fff}
+button.primary:hover{background:#1177bb}
+details{margin-bottom:6px}
+summary{cursor:pointer;padding:5px 8px;color:#fff;font-weight:bold;border-left:6px solid var(--c);background:#1b1b1b;user-select:none}
+summary small{color:#888;font-weight:normal}
+.pal{display:block;margin:4px 0 0 0;padding:5px 8px;background:var(--c);color:#fff;cursor:grab;border-radius:4px 4px 4px 12px;font-size:12px;word-break:break-all;text-shadow:0 1px 1px rgba(0,0,0,.5);position:relative}
+.pal:hover{filter:brightness(1.2)}
+.pal.dd{outline:2px solid #ff4d4d}.pal.rr{outline:2px solid #ffb000}
+.pal .tag,.blk .tag{font-size:10px;padding:0 4px;margin-right:6px;border-radius:2px;color:#000;font-weight:bold;text-shadow:none}
+.tag.d{background:#ff4d4d}.tag.r{background:#ffb000}
+#script{min-height:100px;flex:1;overflow:auto;padding:10px;background:#101010;background-image:radial-gradient(#1c1c1c 1px,transparent 1px);background-size:16px 16px}
+#script.over{outline:2px dashed #4ec9b0;outline-offset:-4px}
+.empty{color:#666;padding:30px 10px;text-align:center;border:2px dashed #333}
+.blk{background:var(--c);color:#fff;margin:0 0 2px 0;padding:6px 8px 6px 6px;border-radius:4px 4px 4px 14px;display:flex;gap:6px;align-items:flex-start;position:relative;text-shadow:0 1px 1px rgba(0,0,0,.45)}
+.blk.dd{box-shadow:inset 0 0 0 2px #ff4d4d,0 0 8px #ff4d4d66}
+.blk.rr{box-shadow:inset 0 0 0 2px #ffb000}
+.blk.ins{margin-top:14px}
+.blk.ins::before{content:"";position:absolute;top:-9px;left:0;right:0;height:4px;background:#4ec9b0}
+.blk.last-ins{margin-bottom:14px}
+.handle{cursor:grab;padding:0 4px;opacity:.8;user-select:none;font-size:16px;line-height:20px}
+.body{flex:1;min-width:0}
+.cmd{display:flex;flex-wrap:wrap;gap:2px 4px;align-items:center;line-height:24px}
+.cmd span{white-space:pre-wrap}
+.cmd input{background:#fff;color:#000;border:0;border-radius:10px;padding:1px 8px;font:inherit;height:22px;min-width:30px;text-shadow:none}
+.cmd input:focus{outline:2px solid #4ec9b0}
+.desc{font-size:11px;opacity:.85;margin-top:2px;font-family:Segoe UI,Arial,sans-serif}
+.tools{display:flex;gap:2px;flex-shrink:0}
+.tools button{padding:0 6px;height:24px;background:#0003;border-color:#fff5;color:#fff}
+.tools button.del:hover{background:#c00}
+.blk .n{opacity:.6;font-size:11px;min-width:18px;text-align:right;line-height:24px}
+.opts{padding:6px 10px;display:flex;gap:14px;flex-wrap:wrap;background:#161616;border-bottom:1px solid #2a2a2a;font-size:12px}
+.opts label{cursor:pointer;display:flex;gap:4px;align-items:center}
+#out{margin:0;flex:1;overflow:auto;padding:10px;background:#000;color:#ccc;white-space:pre;font-family:Consolas,"Lucida Console",monospace;font-size:13px;line-height:1.4}
+.bar{padding:8px;display:flex;gap:6px;flex-wrap:wrap;background:#161616;border-top:1px solid #2a2a2a;align-items:center}
+.bar input.txt{width:150px;padding:4px 6px}
+.titlebar{background:#1f1f1f;color:#ddd;padding:4px 8px;font-size:12px;border-bottom:1px solid #333;font-family:Segoe UI,Arial,sans-serif}
+#toast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#0e639c;color:#fff;padding:8px 16px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+#toast.show{opacity:1}
+.hint{font-size:11px;color:#777;padding:0 10px 6px}
+@media (max-width:900px){
+ html,body{height:auto}
+ main{display:flex;flex-direction:column}
+ section{border-right:0;border-bottom:2px solid #333}
+ #palette .scroll{max-height:45vh}
+ #script{min-height:200px;max-height:none}
+ #out{min-height:180px}
+ .bar input.txt{width:110px}
+}
+</style></head><body>
+<header><h1><b>C:\&gt;</b> CMD Blocks</h1><span class="sub">Build a .bat file with blocks. Nothing here runs commands.</span></header>
+<main>
+ <section id="palette">
+  <h2><span>Blocks <span id="count"></span></span></h2>
+  <input type="search" id="q" placeholder="Search commands...">
+  <div class="hint">Click a block or drag it to the script.</div>
+  <div class="scroll" id="cats"></div>
+ </section>
+ <section id="scriptsec">
+  <h2><span>Script <span id="n"></span></span><button id="clear">Clear all</button></h2>
+  <div id="script"></div>
+ </section>
+ <section id="previewsec">
+  <h2><span>script.bat preview</span></h2>
+  <div class="opts">
+   <label><input type="checkbox" id="oEcho" checked>@echo off at top</label>
+   <label><input type="checkbox" id="oPause" checked>pause at end</label>
+  </div>
+  <div class="titlebar">C:\Windows\System32\cmd.exe</div>
+  <pre id="out"></pre>
+  <div class="bar">
+   <input class="txt" id="fname" value="script.bat" aria-label="File name">
+   <button class="primary" id="dl">Download .bat</button>
+   <button id="cp">Copy all</button>
+  </div>
+ </section>
+</main>
+<div id="toast"></div>
+<script>
+const RAW = String.raw`Files & Folders ;; dir "{Path=C:\}" ;; List files and folders in a location
+Files & Folders ;; dir /a "{Path=C:\}" ;; List everything, including hidden and system files
+Files & Folders ;; dir /s /b "{Path=C:\Users\%USERNAME%\Documents}" ;; List all files in all subfolders, names only
+Files & Folders ;; dir /o-d "{Path=.}" ;; List newest files first
+Files & Folders ;; dir /o-s "{Path=.}" ;; List biggest files first
+Files & Folders ;; dir /ad /b "{Path=.}" ;; List only folders
+Files & Folders ;; tree "{Path=C:\}" /f ;; Draw a folder tree including files
+Files & Folders ;; cd /d "{Path=C:\}" ;; Go to a folder, even on another drive
+Files & Folders ;; cd .. ;; Go up one folder
+Files & Folders ;; cd ;; Print the current folder
+Files & Folders ;; md "{Folder=NewFolder}" ;; Create a new folder
+Files & Folders ;; copy "{Source=file.txt}" "{Destination=backup.txt}" ;; Copy a file
+Files & Folders ;; copy /y "{Source=file.txt}" "{Destination=backup.txt}" ;; Copy a file and overwrite without asking
+Files & Folders ;; xcopy "{Source=C:\Source}" "{Destination=D:\Backup}" /e /i /y ;; Copy a folder with all subfolders
+Files & Folders ;; robocopy "{Source=C:\Source}" "{Destination=D:\Backup}" /e ;; Robust folder copy (fast, resumable)
+Files & Folders ;; robocopy "{Source=C:\Source}" "{Destination=D:\Backup}" /mir ;; Mirror a folder: also DELETES extra files in the destination ;; r
+Files & Folders ;; move "{Source=file.txt}" "{Destination=D:\Archive}" ;; Move a file or folder
+Files & Folders ;; ren "{Old=old.txt}" "{New=new.txt}" ;; Rename a file or folder
+Files & Folders ;; type "{File=file.txt}" ;; Print a text file on screen
+Files & Folders ;; type nul > "{File=empty.txt}" ;; Create an empty file (overwrites an existing one) ;; r
+Files & Folders ;; del "{File=file.txt}" ;; Delete a file ;; d
+Files & Folders ;; del /f /q "{File=file.txt}" ;; Force delete a file, no confirmation ;; d
+Files & Folders ;; del /s /q "{Path=C:\Temp\*.tmp}" ;; Delete matching files in all subfolders, no confirmation ;; d
+Files & Folders ;; rd "{Folder=EmptyFolder}" ;; Remove an empty folder ;; r
+Files & Folders ;; rd /s /q "{Folder=OldFolder}" ;; Delete a folder and EVERYTHING inside it, no confirmation ;; d
+Files & Folders ;; forfiles /p "{Path=C:\Temp}" /s /m *.{Ext=tmp} /d -{Days=30} /c "cmd /c echo @path" ;; List files older than N days
+Files & Folders ;; forfiles /p "{Path=C:\Temp}" /s /m *.{Ext=tmp} /d -{Days=30} /c "cmd /c del @path" ;; Delete files older than N days ;; d
+Files & Folders ;; attrib +h "{File=file.txt}" ;; Hide a file
+Files & Folders ;; attrib -h -s "{File=file.txt}" ;; Unhide a file
+Files & Folders ;; attrib +r "{File=file.txt}" ;; Make a file read-only
+Files & Folders ;; attrib -r "{File=file.txt}" ;; Remove read-only from a file
+Files & Folders ;; attrib "{File=*.*}" ;; Show file attributes
+Files & Folders ;; fc "{File1=a.txt}" "{File2=b.txt}" ;; Compare two text files line by line
+Files & Folders ;; comp "{File1=a.bin}" "{File2=b.bin}" ;; Compare two files byte by byte
+Files & Folders ;; mklink "{Link=shortcut.txt}" "{Target=C:\real.txt}" ;; Create a symbolic link to a file (needs admin)
+Files & Folders ;; mklink /d "{Link=LinkFolder}" "{Target=C:\RealFolder}" ;; Create a symbolic link to a folder (needs admin)
+Files & Folders ;; mklink /j "{Link=JunctionFolder}" "{Target=C:\RealFolder}" ;; Create a folder junction
+Files & Folders ;; where {Program=notepad} ;; Find where a program is located
+Files & Folders ;; certutil -hashfile "{File=file.zip}" {Algorithm=SHA256} ;; Calculate a file hash (MD5, SHA1, SHA256)
+Files & Folders ;; tar -a -c -f "{Zip=archive.zip}" "{Folder=MyFolder}" ;; Zip a folder
+Files & Folders ;; tar -xf "{Zip=archive.zip}" -C "{Destination=.}" ;; Unzip an archive to a folder
+Files & Folders ;; compact /c /s:"{Folder=C:\Data}" ;; Compress files in a folder (NTFS)
+Files & Folders ;; explorer "{Path=.}" ;; Open a folder in File Explorer
+Files & Folders ;; takeown /f "{Path=C:\Folder}" /r /d y ;; Take ownership of a folder and its contents ;; r
+Files & Folders ;; icacls "{Path=C:\Folder}" ;; Show permissions of a file or folder
+Files & Folders ;; icacls "{Path=C:\Folder}" /grant {User=Everyone}:(F) ;; Give a user full control of a folder ;; r
+Files & Folders ;; icacls "{Path=C:\Folder}" /reset /t ;; Reset permissions to inherited defaults ;; r
+Network ;; ipconfig ;; Show basic IP address info
+Network ;; ipconfig /all ;; Show full network adapter details (MAC, DNS, DHCP)
+Network ;; ipconfig /release ;; Drop the current DHCP address (you lose network) ;; r
+Network ;; ipconfig /renew ;; Ask the router for a new IP address
+Network ;; ipconfig /flushdns ;; Clear the DNS cache
+Network ;; ipconfig /displaydns ;; Show the DNS cache
+Network ;; ping {Host=google.com} ;; Test if a host answers (4 tries)
+Network ;; ping -n {Count=10} {Host=google.com} ;; Ping a host a set number of times
+Network ;; ping -t {Host=google.com} ;; Ping forever until you press Ctrl+C
+Network ;; tracert {Host=google.com} ;; Show the route packets take to a host
+Network ;; pathping {Host=google.com} ;; Route plus packet loss per hop (slow)
+Network ;; nslookup {Host=google.com} ;; Look up the IP address of a name
+Network ;; nslookup -type=mx {Domain=gmail.com} ;; Look up mail servers of a domain
+Network ;; netstat -ano ;; List connections and listening ports with process IDs
+Network ;; netstat -ano | findstr LISTENING ;; List only listening ports
+Network ;; netstat -e ;; Show network traffic statistics
+Network ;; netstat -r ;; Show the routing table
+Network ;; arp -a ;; Show devices known on the local network
+Network ;; route print ;; Print the routing table
+Network ;; getmac /v ;; Show MAC addresses of adapters
+Network ;; hostname ;; Show the computer name
+Network ;; net view ;; List computers on the local network
+Network ;; net use {Drive=Z:} \\{Server=server}\{Share=share} ;; Map a network share to a drive letter
+Network ;; net use ;; List mapped network drives
+Network ;; net use {Drive=Z:} /delete ;; Disconnect a mapped drive
+Network ;; net use * /delete /y ;; Disconnect ALL mapped drives ;; r
+Network ;; net share ;; List folders this PC shares
+Network ;; net config workstation ;; Show workstation and domain info
+Network ;; netsh wlan show profiles ;; List saved Wi-Fi networks
+Network ;; netsh wlan show profile name="{Name=MyWiFi}" key=clear ;; Show a saved Wi-Fi network including its password ;; r
+Network ;; netsh wlan show interfaces ;; Show current Wi-Fi connection and signal
+Network ;; netsh wlan show networks mode=bssid ;; Scan for nearby Wi-Fi networks
+Network ;; netsh wlan delete profile name="{Name=MyWiFi}" ;; Forget a saved Wi-Fi network ;; r
+Network ;; netsh interface show interface ;; List network adapters and their state
+Network ;; netsh interface ip show config ;; Show IP settings of all adapters
+Network ;; netsh advfirewall show allprofiles ;; Show firewall status
+Network ;; netsh advfirewall set allprofiles state off ;; Turn the Windows firewall OFF ;; r
+Network ;; netsh advfirewall set allprofiles state on ;; Turn the Windows firewall on
+Network ;; netsh winsock reset ;; Reset the network stack (restart needed) ;; r
+Network ;; netsh int ip reset ;; Reset TCP/IP settings (restart needed) ;; r
+Network ;; curl "{URL=https://example.com}" ;; Download a web page and print it
+Network ;; curl -I "{URL=https://example.com}" ;; Show only the response headers of a URL
+Network ;; curl -L -o "{File=download.bin}" "{URL=https://example.com/file}" ;; Download a file from a URL
+Network ;; start "" "{URL=https://www.google.com}" ;; Open a web page in the default browser
+Network ;; ssh {User=user}@{Host=192.168.1.10} ;; Open an SSH session to another machine
+System Info ;; systeminfo ;; Show OS, hardware, hotfixes and boot time
+System Info ;; ver ;; Show the Windows version
+System Info ;; winver ;; Open the About Windows window
+System Info ;; systeminfo | findstr /B /C:"OS Name" /C:"OS Version" ;; Show only the OS name and version
+System Info ;; systeminfo | find "System Boot Time" ;; Show when the PC last started
+System Info ;; whoami ;; Show the current user
+System Info ;; echo %COMPUTERNAME% ;; Print the computer name
+System Info ;; echo %USERPROFILE% ;; Print the user profile folder
+System Info ;; echo %DATE% %TIME% ;; Print the current date and time
+System Info ;; date /t ;; Print today's date
+System Info ;; time /t ;; Print the current time
+System Info ;; wmic cpu get name,numberofcores,maxclockspeed ;; Show CPU model, cores and speed (older Windows)
+System Info ;; wmic os get caption,version,osarchitecture ;; Show OS edition and architecture (older Windows)
+System Info ;; wmic bios get serialnumber ;; Show the BIOS serial number (older Windows)
+System Info ;; wmic memorychip get capacity,speed ;; Show RAM modules (older Windows)
+System Info ;; powershell -NoProfile -Command "Get-CimInstance Win32_Processor | Select-Object Name,NumberOfCores" ;; Show CPU model and cores (works on Windows 11)
+System Info ;; powershell -NoProfile -Command "Get-CimInstance Win32_VideoController | Select-Object Name,DriverVersion" ;; Show graphics card and driver version
+System Info ;; powershell -NoProfile -Command "Get-CimInstance Win32_BIOS | Select-Object SerialNumber" ;; Show the BIOS serial number (works on Windows 11)
+System Info ;; driverquery ;; List installed drivers
+System Info ;; msinfo32 ;; Open the System Information window
+System Info ;; dxdiag ;; Open the DirectX diagnostic tool
+System Info ;; powercfg /batteryreport /output "{File=%USERPROFILE%\battery-report.html}" ;; Create a laptop battery health report
+System Info ;; powercfg /energy ;; Analyze power use for 60 seconds and write a report
+System Info ;; powercfg /a ;; Show available sleep states
+System Info ;; powercfg /list ;; List power plans
+System Info ;; wevtutil qe System /c:{Count=20} /rd:true /f:text ;; Show the latest system event log entries
+System Info ;; wevtutil cl {Log=Application} ;; Clear an event log ;; d
+System Info ;; sfc /scannow ;; Scan and repair system files (needs admin)
+System Info ;; DISM /Online /Cleanup-Image /CheckHealth ;; Check if the Windows image is corrupted
+System Info ;; DISM /Online /Cleanup-Image /RestoreHealth ;; Repair the Windows image (needs admin, slow)
+System Info ;; mdsched ;; Schedule a memory test on next restart
+System Info ;; assoc .{Ext=txt} ;; Show which file type an extension belongs to
+System Info ;; ftype {Type=txtfile} ;; Show which program opens a file type
+System Info ;; gpupdate /force ;; Refresh group policies now
+System Info ;; gpresult /r ;; Show which group policies apply
+Programs ;; start "" "{Program=notepad.exe}" ;; Start a program or open a file
+Programs ;; start /min "" "{Program=notepad.exe}" ;; Start a program minimized
+Programs ;; start /wait "" "{Program=notepad.exe}" ;; Start a program and wait until it closes
+Programs ;; start /b "" "{Program=notepad.exe}" ;; Start a program in the same window
+Programs ;; notepad "{File=file.txt}" ;; Open Notepad
+Programs ;; calc ;; Open Calculator
+Programs ;; mspaint ;; Open Paint
+Programs ;; taskmgr ;; Open Task Manager
+Programs ;; control ;; Open the Control Panel
+Programs ;; start ms-settings: ;; Open Windows Settings
+Programs ;; regedit ;; Open the Registry Editor
+Programs ;; cleanmgr ;; Open Disk Cleanup
+Programs ;; msconfig ;; Open System Configuration
+Programs ;; perfmon ;; Open Performance Monitor
+Programs ;; resmon ;; Open Resource Monitor
+Programs ;; mstsc ;; Open Remote Desktop
+Programs ;; compmgmt.msc ;; Open Computer Management
+Programs ;; devmgmt.msc ;; Open Device Manager
+Programs ;; diskmgmt.msc ;; Open Disk Management
+Programs ;; services.msc ;; Open the Services window
+Programs ;; eventvwr.msc ;; Open the Event Viewer
+Programs ;; gpedit.msc ;; Open the Group Policy Editor (Pro editions)
+Programs ;; lusrmgr.msc ;; Open Local Users and Groups
+Programs ;; appwiz.cpl ;; Open Programs and Features
+Programs ;; ncpa.cpl ;; Open Network Connections
+Programs ;; firewall.cpl ;; Open Windows Firewall settings
+Programs ;; powershell ;; Open PowerShell in this window
+Processes ;; tasklist ;; List running processes
+Processes ;; tasklist /v ;; List processes with details (user, window title)
+Processes ;; tasklist /svc ;; List processes with the services they host
+Processes ;; tasklist /fi "imagename eq {Name=notepad.exe}" ;; Check if a specific program is running
+Processes ;; tasklist /fi "status eq not responding" ;; List frozen programs
+Processes ;; tasklist /fo csv /nh ;; List processes as CSV without header
+Processes ;; wmic process where name="{Name=notepad.exe}" get ProcessId,CommandLine ;; Show the ID and command line of a process (older Windows)
+Processes ;; taskkill /im "{Name=notepad.exe}" ;; Ask a program to close
+Processes ;; taskkill /im "{Name=notepad.exe}" /f ;; Force a program to close (unsaved work is lost) ;; r
+Processes ;; taskkill /pid {PID=1234} /f ;; Force close a process by its ID ;; r
+Processes ;; taskkill /im "{Name=chrome.exe}" /f /t ;; Force close a program and everything it started ;; r
+Processes ;; taskkill /fi "status eq not responding" /f ;; Force close all frozen programs ;; r
+Services ;; sc query ;; List running services
+Services ;; sc query state= all ;; List all services, running or not
+Services ;; sc query "{Service=Spooler}" ;; Show the state of one service
+Services ;; sc qc "{Service=Spooler}" ;; Show how a service is configured
+Services ;; sc start "{Service=Spooler}" ;; Start a service
+Services ;; sc stop "{Service=Spooler}" ;; Stop a service ;; r
+Services ;; net start ;; List running services (names only)
+Services ;; net start "{Service=Spooler}" ;; Start a service
+Services ;; net stop "{Service=Spooler}" ;; Stop a service ;; r
+Services ;; sc config "{Service=Spooler}" start= auto ;; Set a service to start automatically
+Services ;; sc config "{Service=Spooler}" start= demand ;; Set a service to start manually
+Services ;; sc config "{Service=Spooler}" start= disabled ;; Disable a service ;; r
+Services ;; sc delete "{Service=MyService}" ;; Remove a service from Windows ;; d
+Disks ;; vol {Drive=C:} ;; Show the disk label and serial number
+Disks ;; label {Drive=D:} {Name=BACKUP} ;; Rename a disk
+Disks ;; fsutil fsinfo drives ;; List all drive letters
+Disks ;; fsutil volume diskfree {Drive=C:} ;; Show free and total space of a drive
+Disks ;; wmic logicaldisk get name,size,freespace,filesystem ;; Show size and free space of all drives (older Windows)
+Disks ;; wmic diskdrive get model,size,status ;; Show physical disks and health (older Windows)
+Disks ;; powershell -NoProfile -Command "Get-PhysicalDisk | Select-Object FriendlyName,MediaType,HealthStatus,Size" ;; Show physical disks and health (works on Windows 11)
+Disks ;; chkdsk {Drive=C:} ;; Check a disk (read only)
+Disks ;; chkdsk {Drive=C:} /f ;; Check a disk and fix errors (may need restart) ;; r
+Disks ;; chkdsk {Drive=C:} /r ;; Check, fix and recover bad sectors (very slow) ;; r
+Disks ;; defrag {Drive=C:} /A ;; Analyze fragmentation
+Disks ;; defrag {Drive=C:} /O ;; Optimize a drive (defrag HDD, trim SSD)
+Disks ;; format {Drive=D:} /fs:{FileSystem=NTFS} /q ;; Quick format a drive: ERASES EVERYTHING on it ;; d
+Disks ;; format {Drive=D:} /fs:{FileSystem=NTFS} /p:1 ;; Full format and overwrite once: ERASES EVERYTHING ;; d
+Disks ;; diskpart ;; Open the disk partition tool (can wipe disks) ;; d
+Disks ;; echo list disk | diskpart ;; List physical disks
+Disks ;; echo list volume | diskpart ;; List volumes
+Disks ;; diskpart /s "{Script=diskpart-script.txt}" ;; Run a diskpart script: it can wipe disks ;; d
+Disks ;; convert {Drive=D:} /fs:ntfs ;; Convert FAT32 to NTFS (cannot be undone) ;; r
+Disks ;; subst {Drive=X:} "{Path=C:\Folder}" ;; Make a folder appear as a drive letter
+Disks ;; subst {Drive=X:} /d ;; Remove a virtual drive letter
+Disks ;; mountvol ;; List volume mount points
+Disks ;; manage-bde -status ;; Show BitLocker status
+Disks ;; vssadmin list shadows ;; List restore point shadow copies
+Disks ;; vssadmin delete shadows /all /quiet ;; Delete ALL shadow copies and restore points ;; d
+Disks ;; cipher /w:"{Folder=C:\}" ;; Wipe free space so deleted files cannot be recovered (slow) ;; r
+Users & Security ;; net user ;; List user accounts
+Users & Security ;; net user "{User=Guest}" ;; Show details of one user
+Users & Security ;; net user "{User=newuser}" "{Password=ChangeMe123}" /add ;; Create a new user account ;; r
+Users & Security ;; net user "{User=newuser}" * ;; Change a user's password (asks for it) ;; r
+Users & Security ;; net user "{User=newuser}" /active:no ;; Disable a user account ;; r
+Users & Security ;; net user "{User=newuser}" /active:yes ;; Enable a user account
+Users & Security ;; net user "{User=newuser}" /delete ;; Delete a user account ;; d
+Users & Security ;; net user administrator /active:yes ;; Enable the built-in Administrator account ;; r
+Users & Security ;; net localgroup ;; List local groups
+Users & Security ;; net localgroup administrators ;; List administrators on this PC
+Users & Security ;; net localgroup administrators "{User=newuser}" /add ;; Make a user an administrator ;; r
+Users & Security ;; net localgroup administrators "{User=newuser}" /delete ;; Remove a user from administrators ;; r
+Users & Security ;; net accounts ;; Show password and lockout policy
+Users & Security ;; whoami /groups ;; Show groups of the current user
+Users & Security ;; whoami /priv ;; Show privileges of the current user
+Users & Security ;; whoami /all ;; Show user, groups and privileges
+Users & Security ;; query user ;; Show who is logged on
+Users & Security ;; runas /user:{User=Administrator} "{Program=cmd.exe}" ;; Run a program as another user
+Users & Security ;; cmdkey /list ;; List saved Windows credentials
+Users & Security ;; cmdkey /delete:{Target=server} ;; Delete a saved credential ;; r
+Users & Security ;; logoff ;; Log off the current user at once ;; r
+Users & Security ;; msg * "{Message=Hello from CMD}" ;; Pop up a message on screen
+Text & Search ;; echo {Text=Hello World} ;; Print text on screen
+Text & Search ;; echo. ;; Print an empty line
+Text & Search ;; more "{File=file.txt}" ;; Show a file page by page
+Text & Search ;; more +{Line=10} "{File=file.txt}" ;; Show a file starting at a line
+Text & Search ;; find "{Text=error}" "{File=log.txt}" ;; Show lines that contain text
+Text & Search ;; find /i "{Text=error}" "{File=log.txt}" ;; Same, ignoring upper and lower case
+Text & Search ;; find /c "{Text=error}" "{File=log.txt}" ;; Count lines that contain text
+Text & Search ;; find /c /v "" "{File=file.txt}" ;; Count all lines in a file
+Text & Search ;; findstr /i /n "{Text=error}" "{File=log.txt}" ;; Search a file with line numbers
+Text & Search ;; findstr /i /s /n "{Text=password}" *.{Ext=txt} ;; Search all files of a type in all subfolders
+Text & Search ;; findstr /v "{Text=debug}" "{File=log.txt}" ;; Show lines that do NOT contain text
+Text & Search ;; findstr /r "{Regex=^[0-9][0-9]*$}" "{File=numbers.txt}" ;; Search a file with a regular expression
+Text & Search ;; sort "{File=file.txt}" ;; Print a file sorted A to Z
+Text & Search ;; sort /r "{File=file.txt}" ;; Print a file sorted Z to A
+Text & Search ;; clip < "{File=file.txt}" ;; Copy a file's text to the clipboard
+Text & Search ;; echo {Text=Hello}| clip ;; Copy text to the clipboard
+Text & Search ;; certutil -encode "{In=file.bin}" "{Out=file.b64}" ;; Encode a file as Base64
+Text & Search ;; certutil -decode "{In=file.b64}" "{Out=file.bin}" ;; Decode a Base64 file
+Text & Search ;; powershell -NoProfile -Command "Get-Content '{File=log.txt}' -Tail {Lines=20}" ;; Show the last lines of a file
+Text & Search ;; powershell -NoProfile -Command "Get-Content '{File=log.txt}' -Wait" ;; Follow a file as it grows (Ctrl+C to stop)
+Text & Search ;; powershell -NoProfile -Command "(Get-Content '{File=file.txt}') -replace '{Old=foo}','{New=bar}' | Set-Content '{File=file.txt}'" ;; Replace text inside a file (edits the file) ;; r
+Environment ;; set ;; List all environment variables
+Environment ;; set {Prefix=U} ;; List variables that start with a prefix
+Environment ;; set "{Name=MYVAR}={Value=hello}" ;; Set a variable for this script only
+Environment ;; set "{Name=MYVAR}=" ;; Delete a variable (this script only)
+Environment ;; set /p "{Name=NAME}={Prompt=Type your name: }" ;; Ask the user for input into a variable
+Environment ;; set /a {Name=RESULT}={Expression=1+2} ;; Calculate a number into a variable
+Environment ;; echo %{Name=MYVAR}% ;; Print the value of a variable
+Environment ;; setx {Name=MYVAR} "{Value=hello}" ;; Save a variable permanently for your user
+Environment ;; setx {Name=MYVAR} "{Value=hello}" /M ;; Save a variable permanently for all users (admin) ;; r
+Environment ;; set "PATH=%PATH%;{Folder=C:\Tools}" ;; Add a folder to PATH for this script only
+Environment ;; setx PATH "%PATH%;{Folder=C:\Tools}" ;; Add a folder to PATH permanently (may cut long PATHs) ;; r
+Environment ;; path ;; Show the PATH
+Environment ;; echo %RANDOM% ;; Print a random number from 0 to 32767
+Environment ;; echo %CD% ;; Print the current folder
+Environment ;; echo %TEMP% ;; Print the temp folder
+Environment ;; echo %APPDATA% ;; Print the AppData folder
+Environment ;; setlocal ;; Make variable changes local until endlocal
+Environment ;; setlocal enabledelayedexpansion ;; Allow !variables! to update inside loops
+Environment ;; endlocal ;; End local variable changes
+Redirection & Pipes ;; echo {Text=Hello}> "{File=out.txt}" ;; Write text to a file (replaces the file) ;; r
+Redirection & Pipes ;; echo {Text=Hello}>> "{File=out.txt}" ;; Add a line of text to the end of a file
+Redirection & Pipes ;; {Command=dir} > "{File=out.txt}" ;; Save the output of a command to a file (replaces it) ;; r
+Redirection & Pipes ;; {Command=dir} >> "{File=out.txt}" ;; Add the output of a command to a file
+Redirection & Pipes ;; {Command=dir} 2> "{File=errors.txt}" ;; Save only the error messages to a file ;; r
+Redirection & Pipes ;; {Command=dir} > "{File=all.txt}" 2>&1 ;; Save output and errors to one file ;; r
+Redirection & Pipes ;; {Command=dir} > nul ;; Run a command and hide its output
+Redirection & Pipes ;; {Command=dir} > nul 2>&1 ;; Run a command and hide output and errors
+Redirection & Pipes ;; {Command=dir} | more ;; Show output page by page
+Redirection & Pipes ;; {Command=dir} | find "{Text=txt}" ;; Keep only output lines with text
+Redirection & Pipes ;; {Command=tasklist} | findstr /i "{Text=chrome}" ;; Filter output, ignoring case
+Redirection & Pipes ;; {Command=dir} | sort ;; Sort the output
+Redirection & Pipes ;; {Command=dir} | find /c /v "" ;; Count the output lines
+Redirection & Pipes ;; {Command=ipconfig} | clip ;; Copy the output to the clipboard
+Redirection & Pipes ;; {Command=sort} < "{File=in.txt}" ;; Feed a file into a command as input
+Redirection & Pipes ;; {Command1=cd} & {Command2=dir} ;; Run two commands one after the other
+Redirection & Pipes ;; {Command1=md test} && {Command2=cd test} ;; Run the second command only if the first succeeds
+Redirection & Pipes ;; {Command1=ping badhost} || {Command2=echo Failed} ;; Run the second command only if the first fails
+Registry ;; reg query "{Key=HKCU\Software\Microsoft\Windows\CurrentVersion\Run}" ;; List the values of a registry key
+Registry ;; reg query "{Key=HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion}" /v "{Value=ProductName}" ;; Read one registry value
+Registry ;; reg query HKCU /f "{Text=Chrome}" /s ;; Search the user registry for text (slow)
+Registry ;; reg add "{Key=HKCU\Software\MyApp}" /v "{Name=Setting}" /t REG_SZ /d "{Data=value}" /f ;; Write a text value to the registry ;; r
+Registry ;; reg add "{Key=HKCU\Software\MyApp}" /v "{Name=Setting}" /t REG_DWORD /d {Number=1} /f ;; Write a number value to the registry ;; r
+Registry ;; reg delete "{Key=HKCU\Software\MyApp}" /v "{Name=Setting}" /f ;; Delete one registry value ;; d
+Registry ;; reg delete "{Key=HKCU\Software\MyApp}" /f ;; Delete a whole registry key ;; d
+Registry ;; reg export "{Key=HKCU\Software\MyApp}" "{File=backup.reg}" /y ;; Back up a registry key to a file
+Registry ;; reg import "{File=backup.reg}" ;; Load a .reg file into the registry ;; r
+Scheduling ;; schtasks /create /tn "{Task=MyTask}" /tr "{Program=notepad.exe}" /sc daily /st {Time=09:00} ;; Run a program every day at a time
+Scheduling ;; schtasks /create /tn "{Task=MyTask}" /tr "{Program=notepad.exe}" /sc weekly /d {Day=MON} /st {Time=09:00} ;; Run a program weekly on a day
+Scheduling ;; schtasks /create /tn "{Task=MyTask}" /tr "{Program=notepad.exe}" /sc minute /mo {Minutes=30} ;; Run a program every N minutes
+Scheduling ;; schtasks /create /tn "{Task=MyTask}" /tr "{Program=notepad.exe}" /sc onlogon ;; Run a program at every logon
+Scheduling ;; schtasks /create /tn "{Task=MyTask}" /tr "{Program=notepad.exe}" /sc onstart /ru SYSTEM ;; Run a program at every startup as SYSTEM (admin) ;; r
+Scheduling ;; schtasks /query /fo table ;; List scheduled tasks
+Scheduling ;; schtasks /query /tn "{Task=MyTask}" /v /fo list ;; Show details of one task
+Scheduling ;; schtasks /run /tn "{Task=MyTask}" ;; Run a task right now
+Scheduling ;; schtasks /end /tn "{Task=MyTask}" ;; Stop a running task
+Scheduling ;; schtasks /change /tn "{Task=MyTask}" /disable ;; Disable a task
+Scheduling ;; schtasks /change /tn "{Task=MyTask}" /enable ;; Enable a task
+Scheduling ;; schtasks /delete /tn "{Task=MyTask}" /f ;; Delete a task without asking ;; d
+Scheduling ;; timeout /t {Seconds=10} ;; Wait N seconds (a key press skips it)
+Scheduling ;; timeout /t {Seconds=10} /nobreak ;; Wait N seconds, key presses ignored
+Scheduling ;; ping -n {Seconds=6} 127.0.0.1 > nul ;; Wait about N-1 seconds, silently
+Scheduling ;; waitfor {Signal=mysignal} /t {Seconds=30} ;; Wait for a signal or a timeout
+Shutdown & Startup ;; shutdown /s /t {Seconds=60} ;; Shut down the PC after N seconds ;; r
+Shutdown & Startup ;; shutdown /s /t {Seconds=60} /c "{Message=Shutting down soon}" ;; Shut down after N seconds with a message ;; r
+Shutdown & Startup ;; shutdown /s /f /t 0 ;; Shut down NOW and force programs to close (unsaved work is lost) ;; d
+Shutdown & Startup ;; shutdown /r /t {Seconds=60} ;; Restart the PC after N seconds ;; r
+Shutdown & Startup ;; shutdown /r /f /t 0 ;; Restart NOW and force programs to close (unsaved work is lost) ;; d
+Shutdown & Startup ;; shutdown /r /o /t 0 ;; Restart into the advanced boot menu ;; r
+Shutdown & Startup ;; shutdown /h ;; Hibernate the PC ;; r
+Shutdown & Startup ;; shutdown /l ;; Log off the current user ;; r
+Shutdown & Startup ;; shutdown /a ;; Cancel a pending shutdown or restart
+Shutdown & Startup ;; rundll32.exe user32.dll,LockWorkStation ;; Lock the screen
+Shutdown & Startup ;; rundll32.exe powrprof.dll,SetSuspendState 0,1,0 ;; Put the PC to sleep ;; r
+Shutdown & Startup ;; bcdedit /enum ;; Show boot configuration
+Shutdown & Startup ;; bcdedit /set {current} safeboot minimal ;; Boot into Safe Mode next time (admin) ;; d
+Shutdown & Startup ;; bcdedit /deletevalue {current} safeboot ;; Leave Safe Mode boot (admin) ;; r
+Shutdown & Startup ;; reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" ;; List programs that start with Windows (your user)
+Shutdown & Startup ;; reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v "{Name=MyApp}" /t REG_SZ /d "{Program=C:\Path\app.exe}" /f ;; Make a program start with Windows ;; r
+Shutdown & Startup ;; reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v "{Name=MyApp}" /f ;; Stop a program from starting with Windows ;; d
+Shutdown & Startup ;; wmic startup get caption,command ;; List startup programs (older Windows)
+Shutdown & Startup ;; explorer shell:startup ;; Open your Startup folder
+Shutdown & Startup ;; copy "{File=myscript.bat}" "%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup" ;; Copy a file into your Startup folder
+Shutdown & Startup ;; net statistics workstation | find "since" ;; Show when the PC started
+Script Flow ;; REM {Comment=This is a comment} ;; A note that is not run
+Script Flow ;; {Command=echo hello} ;; Custom command: type any CMD line yourself
+Script Flow ;; echo off ;; Stop showing commands as they run
+Script Flow ;; cls ;; Clear the screen
+Script Flow ;; pause ;; Wait for a key press
+Script Flow ;; pause > nul ;; Wait for a key press without a message
+Script Flow ;; title {Title=My Script} ;; Set the window title
+Script Flow ;; color {Code=0A} ;; Set colors: first digit background, second text (0A = green on black)
+Script Flow ;; mode con cols={Cols=100} lines={Lines=30} ;; Set the window size
+Script Flow ;; chcp 65001 > nul ;; Switch to UTF-8 text
+Script Flow ;; cd /d "%~dp0" ;; Go to the folder this script is in
+Script Flow ;; echo %~dp0 ;; Print the folder this script is in
+Script Flow ;; choice /c YN /m "{Question=Continue?}" ;; Ask Yes or No (answer in ERRORLEVEL: 1 = Y, 2 = N)
+Script Flow ;; :{Label=start} ;; A label that goto can jump to
+Script Flow ;; goto {Label=start} ;; Jump to a label
+Script Flow ;; goto :eof ;; Jump to the end of the script
+Script Flow ;; call :{Label=mysub} ;; Run a label as a subroutine
+Script Flow ;; call "{Script=other.bat}" ;; Run another .bat file and come back
+Script Flow ;; if exist "{File=file.txt}" {Command=echo found} ;; Run a command if a file exists
+Script Flow ;; if not exist "{Path=C:\Backup}" md "{Path=C:\Backup}" ;; Create a folder only if it is missing
+Script Flow ;; if "%{Name=MYVAR}%"=="{Value=yes}" {Command=echo match} ;; Run a command if a variable has a value
+Script Flow ;; if errorlevel 1 {Command=echo last command failed} ;; Run a command if the last one failed
+Script Flow ;; for %%i in ({Items=a b c}) do {Command=echo %%i} ;; Repeat a command for each item in a list
+Script Flow ;; for /l %%i in (1,1,{Count=10}) do {Command=echo %%i} ;; Repeat a command N times, counting up
+Script Flow ;; for /f "tokens=*" %%i in ("{File=list.txt}") do {Command=echo %%i} ;; Repeat a command for each line of a file
+Script Flow ;; for /r "{Path=C:\Data}" %%f in (*.{Ext=txt}) do {Command=echo %%f} ;; Repeat a command for each file in all subfolders
+Script Flow ;; for /d %%d in ({Pattern=*}) do {Command=echo %%d} ;; Repeat a command for each folder
+Script Flow ;; exit /b {Code=0} ;; End the script with an exit code
+Script Flow ;; exit ;; Close the CMD window`;
+const COLORS = {"Files & Folders":"#c58a00","Network":"#2f7fd0","System Info":"#1f9d8a","Programs":"#7a58c9","Processes":"#d0542f","Services":"#a24bb0","Disks":"#6b7f1d","Users & Security":"#c0396b","Text & Search":"#3a8f3a","Environment":"#8a6a3a","Redirection & Pipes":"#4f6fa8","Registry":"#8b3a3a","Scheduling":"#1d8aa6","Shutdown & Startup":"#b0402a","Script Flow":"#555a66"};
+const FIELD = /\{([^={}]+)=([^{}]*)\}/g;
+const LIB = RAW.split("\n").map(l=>l.trim()).filter(l=>l&&l[0]!=="#").map((l,i)=>{
+  const p=l.split(";;").map(s=>s.trim());
+  const fields=[];let m;const re=new RegExp(FIELD.source,"g");
+  while((m=re.exec(p[1])))fields.push({label:m[1],def:m[2]});
+  return {i,cat:p[0],tpl:p[1],desc:p[2]||"",risk:p[3]||"",fields};
+});
+const CATS=[...new Set(LIB.map(c=>c.cat))];
+let script=[];let uid=0;
+const $=s=>document.querySelector(s);
+function fill(cmd,vals){let k=0;return cmd.tpl.replace(FIELD,()=>vals[k++]);}
+function plain(cmd){return fill(cmd,cmd.fields.map(f=>f.def));}
+function lines(){return script.map(b=>fill(LIB[b.c],b.v));}
+function getBat(){
+  const L=[];
+  if($("#oEcho").checked)L.push("@echo off");
+  L.push(...lines());
+  if($("#oPause").checked)L.push("pause");
+  return L.join("\r\n")+(L.length?"\r\n":"");
+}
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),1600);}
+async function copyText(t,msg){
+  try{await navigator.clipboard.writeText(t);}
+  catch(e){const a=document.createElement("textarea");a.value=t;a.style.position="fixed";a.style.opacity="0";document.body.appendChild(a);a.select();try{document.execCommand("copy");}catch(_){}a.remove();}
+  toast(msg||"Copied");
+}
+function esc(s){return s;}
+function save(){try{localStorage.setItem("cmdblocks",JSON.stringify({s:script.map(b=>({t:LIB[b.c].tpl,v:b.v})),e:$("#oEcho").checked,p:$("#oPause").checked}));}catch(e){}}
+function updatePreview(){
+  const t=getBat().replace(/\r\n/g,"\n");
+  $("#out").textContent=t||"";
+  $("#n").textContent="("+script.length+")";
+  save();
+}
+function buildPalette(filter){
+  const box=$("#cats");box.textContent="";
+  const q=(filter||"").toLowerCase().trim();let shown=0;
+  CATS.forEach(cat=>{
+    const items=LIB.filter(c=>c.cat===cat&&(!q||(c.tpl+" "+c.desc+" "+cat).toLowerCase().includes(q)));
+    if(!items.length)return;shown+=items.length;
+    const d=document.createElement("details");d.style.setProperty("--c",COLORS[cat]);
+    if(q)d.open=true;
+    const s=document.createElement("summary");s.innerHTML="";s.append(cat+" ");const sm=document.createElement("small");sm.textContent="("+items.length+")";s.append(sm);d.append(s);
+    items.forEach(c=>{
+      const e=document.createElement("div");e.className="pal"+(c.risk?" "+(c.risk==="d"?"dd":"rr"):"");
+      e.style.setProperty("--c",COLORS[cat]);e.draggable=true;e.title=c.desc;e.dataset.i=c.i;
+      if(c.risk){const t=document.createElement("span");t.className="tag "+c.risk;t.textContent=c.risk==="d"?"DESTRUCTIVE":"RISKY";e.append(t);}
+      e.append(plain(c));
+      e.addEventListener("click",()=>addBlock(c.i));
+      e.addEventListener("dragstart",ev=>{ev.dataTransfer.setData("text/plain","new:"+c.i);ev.dataTransfer.effectAllowed="copy";});
+      d.append(e);
+    });
+    box.append(d);
+  });
+  $("#count").textContent="("+(q?shown+" of ":"")+LIB.length+")";
+  if(!shown){box.textContent="No commands match.";}
+}
+function addBlock(ci,at,vals){
+  const c=LIB[ci];const b={id:++uid,c:ci,v:vals||c.fields.map(f=>f.def)};
+  if(at==null||at>script.length)at=script.length;
+  script.splice(at,0,b);renderScript();
+  const sc=$("#script");if(at===script.length-1)sc.scrollTop=sc.scrollHeight;
+}
+function renderScript(){
+  const box=$("#script");box.textContent="";
+  if(!script.length){const e=document.createElement("div");e.className="empty";e.textContent="Drag blocks here, or click a block in the list.";box.append(e);updatePreview();return;}
+  script.forEach((b,idx)=>{
+    const c=LIB[b.c];
+    const e=document.createElement("div");e.className="blk"+(c.risk?" "+(c.risk==="d"?"dd":"rr"):"");e.style.setProperty("--c",COLORS[c.cat]);e.dataset.id=b.id;
+    const n=document.createElement("div");n.className="n";n.textContent=idx+1;
+    const h=document.createElement("div");h.className="handle";h.textContent="\u283F";h.title="Drag to reorder";
+    h.addEventListener("mousedown",()=>e.draggable=true);
+    h.addEventListener("mouseup",()=>e.draggable=false);
+    e.addEventListener("dragstart",ev=>{ev.dataTransfer.setData("text/plain","move:"+b.id);ev.dataTransfer.effectAllowed="move";});
+    e.addEventListener("dragend",()=>{e.draggable=false;clearIns();});
+    const body=document.createElement("div");body.className="body";
+    const cmd=document.createElement("div");cmd.className="cmd";
+    if(c.risk){const t=document.createElement("span");t.className="tag "+c.risk;t.textContent=c.risk==="d"?"DESTRUCTIVE":"RISKY";cmd.append(t);}
+    let k=0,last=0,m;const re=new RegExp(FIELD.source,"g");
+    const addText=s=>{if(s){const sp=document.createElement("span");sp.textContent=s;cmd.append(sp);}};
+    while((m=re.exec(c.tpl))){
+      addText(c.tpl.slice(last,m.index));
+      const fi=k++;const inp=document.createElement("input");inp.type="text";inp.value=b.v[fi];inp.title=c.fields[fi].label;inp.placeholder=c.fields[fi].label;inp.setAttribute("aria-label",c.fields[fi].label);inp.spellcheck=false;
+      const sz=()=>inp.style.width=Math.max(4,inp.value.length+2)+"ch";sz();
+      inp.addEventListener("input",()=>{b.v[fi]=inp.value;sz();updatePreview();});
+      cmd.append(inp);last=m.index+m[0].length;
+    }
+    addText(c.tpl.slice(last));
+    const d=document.createElement("div");d.className="desc";d.textContent=c.desc;
+    body.append(cmd,d);
+    const tools=document.createElement("div");tools.className="tools";
+    const mk=(t,title,fn,cls)=>{const x=document.createElement("button");x.textContent=t;x.title=title;if(cls)x.className=cls;x.addEventListener("click",fn);return x;};
+    tools.append(
+      mk("\u25B2","Move up",()=>move(b.id,-1)),
+      mk("\u25BC","Move down",()=>move(b.id,1)),
+      mk("Copy","Copy this command",()=>copyText(fill(c,b.v),"Command copied"),"cpy"),
+      mk("\u2715","Delete block",()=>{script=script.filter(x=>x.id!==b.id);renderScript();},"del"));
+    e.append(h,n,body,tools);box.append(e);
+  });
+  updatePreview();
+}
+function move(id,d){const i=script.findIndex(b=>b.id===id),j=i+d;if(j<0||j>=script.length)return;[script[i],script[j]]=[script[j],script[i]];renderScript();}
+function clearIns(){document.querySelectorAll(".ins,.last-ins").forEach(x=>x.classList.remove("ins","last-ins"));$("#script").classList.remove("over");}
+function dropIndex(y){
+  const bl=[...document.querySelectorAll("#script .blk")];
+  for(let i=0;i<bl.length;i++){const r=bl[i].getBoundingClientRect();if(y<r.top+r.height/2)return i;}
+  return bl.length;
+}
+const sc=$("#script");
+sc.addEventListener("dragover",ev=>{ev.preventDefault();clearIns();sc.classList.add("over");const i=dropIndex(ev.clientY);const bl=sc.querySelectorAll(".blk");if(i<bl.length)bl[i].classList.add("ins");else if(bl.length)bl[bl.length-1].classList.add("last-ins");});
+sc.addEventListener("dragleave",ev=>{if(ev.target===sc)clearIns();});
+sc.addEventListener("drop",ev=>{
+  ev.preventDefault();const i=dropIndex(ev.clientY);clearIns();
+  const t=ev.dataTransfer.getData("text/plain")||"";
+  if(t.startsWith("new:"))addBlock(+t.slice(4),i);
+  else if(t.startsWith("move:")){
+    const id=+t.slice(5),from=script.findIndex(b=>b.id===id);if(from<0)return;
+    const [b]=script.splice(from,1);script.splice(i>from?i-1:i,0,b);renderScript();
+  }
+});
+$("#q").addEventListener("input",e=>buildPalette(e.target.value));
+$("#clear").addEventListener("click",()=>{if(!script.length||confirm("Remove all blocks from the script?")){script=[];renderScript();}});
+$("#cp").addEventListener("click",()=>copyText(getBat().replace(/\r\n/g,"\n"),"Script copied"));
+$("#oEcho").addEventListener("change",updatePreview);$("#oPause").addEventListener("change",updatePreview);
+function download(){
+  let name=($("#fname").value||"script.bat").trim().replace(/[\\/:*?"<>|]/g,"_");
+  if(!/\.(bat|cmd)$/i.test(name))name+=".bat";
+  const blob=new Blob([getBat()],{type:"application/octet-stream"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast("Downloaded "+name);
+}
+$("#dl").addEventListener("click",download);
+try{
+  const s=JSON.parse(localStorage.getItem("cmdblocks")||"null");
+  if(s){$("#oEcho").checked=s.e!==false;$("#oPause").checked=s.p!==false;
+    (s.s||[]).forEach(x=>{const c=LIB.find(l=>l.tpl===x.t);if(c&&x.v.length===c.fields.length)script.push({id:++uid,c:c.i,v:x.v});});}
+}catch(e){}
+buildPalette();renderScript();
+</script></body></html>
